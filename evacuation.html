@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evacuate Or Delay</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Lato', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        usmGreen: '#1B5E20',
+                        usmGold: '#FFC107',
+                        dangerRed: '#D32F2F',
+                        warningOrange: '#F57C00',
+                        safeGreen: '#388E3C'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #E2E8F0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .app-container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 1200px;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Toggle Switch Styling */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #1B5E20;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #1B5E20;
+        }
+        .toggle-checkbox {
+            right: 0;
+            z-index: 1;
+            border-color: #e2e8f0;
+            transition: all 0.3s;
+        }
+        .toggle-label {
+            width: 3.5rem;
+            height: 2rem;
+            background-color: #cbd5e1;
+            border-radius: 9999px;
+            transition: all 0.3s;
+        }
+        .toggle-circle {
+            width: 1.5rem;
+            height: 1.5rem;
+            background-color: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 0.25rem;
+            left: 0.25rem;
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .toggle-checkbox:checked ~ .toggle-circle {
+            transform: translateX(1.5rem);
+        }
+
+        /* Dynamic Progress Circle */
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 70%;
+            max-height: 220px;
+        }
+        .circle-bg {
+            fill: none;
+            stroke: #e6e6e6;
+            stroke-width: 3.8;
+        }
+        .circle {
+            fill: none;
+            stroke-width: 2.8;
+            stroke-linecap: round;
+            transition: stroke-dasharray 1s ease-out, stroke 0.5s ease;
+        }
+        .percentage {
+            fill: #333;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 800;
+            font-size: 0.5em;
+            text-anchor: middle;
+        }
+        .status-text {
+            fill: #666;
+            font-family: 'Lato', sans-serif;
+            font-weight: 700;
+            font-size: 0.15em;
+            text-anchor: middle;
+        }
+
+        /* Custom Scrollbar for Table */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- TOP SECTION: Interactive Model -->
+        <div class="grid grid-cols-1 lg:grid-cols-2">
+            
+            <!-- Left Side: Controls -->
+            <div class="p-10 bg-gray-50 border-r border-gray-200 flex flex-col justify-between">
+                <div>
+                    <div class="mb-8">
+                        <p class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-1">Interactive Logit Model</p>
+                        <h1 class="font-heading text-5xl text-usmGreen font-bold tracking-tight">Evacuate Or Delay</h1>
+                        <p class="text-gray-600 mt-3 font-sans">Toggle the household factors below to instantly calculate the probability of early evacuation based on the General Model.</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        
+                        <!-- X1: Trust in Authorities -->
+                        <div class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <div>
+                                <p class="font-heading font-bold text-gray-800 text-lg"><i class="fa-solid fa-handshake-angle text-usmGreen w-6"></i> Trust in Authorities</p>
+                                <p class="text-xs text-gray-500 font-sans">Confidence in local official warnings</p>
+                            </div>
+                            <div class="relative inline-block w-14 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" name="toggle" id="x1" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer opacity-0"/>
+                                <label for="x1" class="toggle-label block overflow-hidden h-8 rounded-full bg-gray-300 cursor-pointer"></label>
+                                <div class="toggle-circle pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                        <!-- X2: Warning Consistency -->
+                        <div class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <div>
+                                <p class="font-heading font-bold text-gray-800 text-lg"><i class="fa-solid fa-tower-broadcast text-usmGreen w-6"></i> Warning Consistency</p>
+                                <p class="text-xs text-gray-500 font-sans">Uniform messages across channels</p>
+                            </div>
+                            <div class="relative inline-block w-14 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" name="toggle" id="x2" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer opacity-0"/>
+                                <label for="x2" class="toggle-label block overflow-hidden h-8 rounded-full bg-gray-300 cursor-pointer"></label>
+                                <div class="toggle-circle pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                        <!-- X3: Drainage System -->
+                        <div class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <div>
+                                <p class="font-heading font-bold text-gray-800 text-lg"><i class="fa-solid fa-water text-usmGreen w-6"></i> Drainage System</p>
+                                <p class="text-xs text-gray-500 font-sans">Presence of functional drainage</p>
+                            </div>
+                            <div class="relative inline-block w-14 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" name="toggle" id="x3" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer opacity-0"/>
+                                <label for="x3" class="toggle-label block overflow-hidden h-8 rounded-full bg-gray-300 cursor-pointer"></label>
+                                <div class="toggle-circle pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                        <!-- X4: House Elevation -->
+                        <div class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <div>
+                                <p class="font-heading font-bold text-gray-800 text-lg"><i class="fa-solid fa-house-chimney-arrow-up text-dangerRed w-6"></i> House Elevation</p>
+                                <p class="text-xs text-gray-500 font-sans">Home built on stilts or raised foundation</p>
+                            </div>
+                            <div class="relative inline-block w-14 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" name="toggle" id="x4" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer opacity-0"/>
+                                <label for="x4" class="toggle-label block overflow-hidden h-8 rounded-full bg-gray-300 cursor-pointer"></label>
+                                <div class="toggle-circle pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                        <!-- X5: Warning Compliance -->
+                        <div class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <div>
+                                <p class="font-heading font-bold text-gray-800 text-lg"><i class="fa-solid fa-clipboard-check text-dangerRed w-6"></i> Warning Compliance</p>
+                                <p class="text-xs text-gray-500 font-sans">Strictly waiting for official rescue orders</p>
+                            </div>
+                            <div class="relative inline-block w-14 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" name="toggle" id="x5" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer opacity-0"/>
+                                <label for="x5" class="toggle-label block overflow-hidden h-8 rounded-full bg-gray-300 cursor-pointer"></label>
+                                <div class="toggle-circle pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                        <!-- X6: Flood Barrier -->
+                        <div class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <div>
+                                <p class="font-heading font-bold text-gray-800 text-lg"><i class="fa-solid fa-road-barrier text-dangerRed w-6"></i> Flood Barrier</p>
+                                <p class="text-xs text-gray-500 font-sans">Presence of levees / physical barriers</p>
+                            </div>
+                            <div class="relative inline-block w-14 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" name="toggle" id="x6" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer opacity-0"/>
+                                <label for="x6" class="toggle-label block overflow-hidden h-8 rounded-full bg-gray-300 cursor-pointer"></label>
+                                <div class="toggle-circle pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Dashboard -->
+            <div class="p-10 flex flex-col items-center justify-center relative bg-white">
+                <div class="text-center w-full">
+                    <h2 class="font-heading text-2xl text-gray-700 font-bold mb-6">Early Evacuation Probability</h2>
+                    
+                    <!-- SVG Gauge -->
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg"
+                        d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                        />
+                        <path class="circle" id="prob-circle"
+                        stroke-dasharray="0, 100"
+                        d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                        />
+                        <text x="18" y="19" class="percentage" id="prob-text">0%</text>
+                        <text x="18" y="24" class="status-text" id="time-text">Within 2 Hours</text>
+                    </svg>
+
+                    <div class="mt-6 p-5 rounded-2xl transition-colors duration-500" id="result-card">
+                        <h3 class="font-heading text-3xl font-bold text-gray-800" id="result-title">Analyzing...</h3>
+                        <p class="text-gray-600 font-sans mt-2 text-base" id="result-desc">Select household factors to determine the prediction.</p>
+                    </div>
+
+                    <!-- Save Action -->
+                    <button onclick="saveRespondent()" class="mt-6 w-full bg-usmGold text-gray-900 py-3 rounded-xl font-bold text-lg hover:bg-yellow-500 shadow-md transition duration-200">
+                        <i class="fa-solid fa-plus-circle mr-2"></i> Save Respondent Data
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM SECTION: Tally Board -->
+        <div class="p-8 border-t border-gray-200 bg-white">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="font-heading text-2xl font-bold text-usmGreen">Respondent Tally Board</h3>
+                    <p class="text-sm text-gray-500">Recorded simulations for export</p>
+                </div>
+                <button onclick="exportCSV()" class="bg-gray-800 text-white px-5 py-2.5 rounded-lg font-bold shadow-md hover:bg-gray-900 transition duration-200">
+                    <i class="fa-solid fa-file-csv mr-2"></i> Export to CSV
+                </button>
+            </div>
+
+            <div class="table-container overflow-x-auto rounded-lg border border-gray-200">
+                <table class="w-full text-left border-collapse whitespace-nowrap">
+                    <thead>
+                        <tr class="bg-gray-100 text-gray-600 text-xs uppercase tracking-wider border-b border-gray-200">
+                            <th class="p-4 font-bold">ID</th>
+                            <th class="p-4 font-bold">Trust</th>
+                            <th class="p-4 font-bold">Consistency</th>
+                            <th class="p-4 font-bold">Drainage</th>
+                            <th class="p-4 font-bold">Elevation</th>
+                            <th class="p-4 font-bold">Compliance</th>
+                            <th class="p-4 font-bold">Barrier</th>
+                            <th class="p-4 font-bold">Probability</th>
+                            <th class="p-4 font-bold">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tally-body" class="text-gray-700 text-sm">
+                        <tr>
+                            <td colspan="9" class="p-6 text-center text-gray-400 italic">No respondents saved yet. Configure the toggles and click "Save Respondent Data".</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Constants from the manuscript's General Model
+        const CONSTANT = -0.826;
+        const BETA = {
+            x1: 2.453,  // Trust in Authorities
+            x2: 0.930,  // Warning Consistency
+            x3: 0.798,  // Drainage System
+            x4: -0.965, // House Elevation
+            x5: -1.022, // Warning Compliance
+            x6: -1.278  // Flood Barrier
+        };
+
+        // DOM Elements
+        const inputs = ['x1', 'x2', 'x3', 'x4', 'x5', 'x6'].map(id => document.getElementById(id));
+        const probCircle = document.getElementById('prob-circle');
+        const probText = document.getElementById('prob-text');
+        const resultCard = document.getElementById('result-card');
+        const resultTitle = document.getElementById('result-title');
+        const resultDesc = document.getElementById('result-desc');
+        const tallyBody = document.getElementById('tally-body');
+
+        // State Tracking for Tally Board
+        let currentRecord = {};
+        const savedRespondents = [];
+        let respondentCount = 0;
+
+        function calculateProbability() {
+            // Get binary values (1 if checked, 0 if unchecked)
+            const vals = {
+                x1: inputs[0].checked ? 1 : 0,
+                x2: inputs[1].checked ? 1 : 0,
+                x3: inputs[2].checked ? 1 : 0,
+                x4: inputs[3].checked ? 1 : 0,
+                x5: inputs[4].checked ? 1 : 0,
+                x6: inputs[5].checked ? 1 : 0
+            };
+
+            // Calculate Logit
+            let logit = CONSTANT 
+                        + (BETA.x1 * vals.x1) 
+                        + (BETA.x2 * vals.x2) 
+                        + (BETA.x3 * vals.x3) 
+                        + (BETA.x4 * vals.x4) 
+                        + (BETA.x5 * vals.x5) 
+                        + (BETA.x6 * vals.x6);
+
+            // Apply Logistic Function: P = 1 / (1 + e^-logit)
+            let probability = (1 / (1 + Math.exp(-logit))) * 100;
+            
+            updateUI(probability.toFixed(1), vals);
+        }
+
+        function updateUI(prob, vals) {
+            // Update Circle Chart
+            probCircle.setAttribute('stroke-dasharray', `${prob}, 100`);
+            probText.textContent = `${prob}%`;
+
+            let statusTitle = "";
+            let statusColorClass = "";
+
+            // Update Colors & Descriptions based on Probability Thresholds
+            if (prob >= 75) {
+                probCircle.setAttribute('stroke', '#1B5E20'); // USM Green
+                probText.setAttribute('fill', '#1B5E20');
+                resultCard.className = "mt-6 p-5 rounded-2xl transition-colors duration-500 bg-green-100 border border-green-200";
+                resultTitle.className = "font-heading text-3xl font-bold text-green-800";
+                statusTitle = "Highly Likely";
+                statusColorClass = "text-green-700 bg-green-100";
+                resultDesc.textContent = "This household is highly likely to evacuate early due to strong institutional trust and clear communication.";
+            } else if (prob >= 50 && prob < 75) {
+                probCircle.setAttribute('stroke', '#FBC02D'); // Gold/Yellow
+                probText.setAttribute('fill', '#F9A825');
+                resultCard.className = "mt-6 p-5 rounded-2xl transition-colors duration-500 bg-yellow-50 border border-yellow-200";
+                resultTitle.className = "font-heading text-3xl font-bold text-yellow-700";
+                statusTitle = "Moderately Likely";
+                statusColorClass = "text-yellow-700 bg-yellow-100";
+                resultDesc.textContent = "This household will likely evacuate early, though physical structures or mixed warnings may cause some hesitation.";
+            } else if (prob >= 25 && prob < 50) {
+                probCircle.setAttribute('stroke', '#F57C00'); // Orange
+                probText.setAttribute('fill', '#E65100');
+                resultCard.className = "mt-6 p-5 rounded-2xl transition-colors duration-500 bg-orange-50 border border-orange-200";
+                resultTitle.className = "font-heading text-3xl font-bold text-orange-700";
+                statusTitle = "Likely Delayed";
+                statusColorClass = "text-orange-700 bg-orange-100";
+                resultDesc.textContent = "This household is at risk of a delayed evacuation. The false security of flood barriers or lack of trust overrides urgency.";
+            } else {
+                probCircle.setAttribute('stroke', '#D32F2F'); // Red
+                probText.setAttribute('fill', '#C62828');
+                resultCard.className = "mt-6 p-5 rounded-2xl transition-colors duration-500 bg-red-50 border border-red-200";
+                resultTitle.className = "font-heading text-3xl font-bold text-red-700";
+                statusTitle = "Dangerously Delayed";
+                statusColorClass = "text-red-700 bg-red-100";
+                resultDesc.textContent = "A severe delay is highly probable. The 'Levee Effect' and strict waiting for orders trap the household in a vulnerable state.";
+            }
+
+            // Save state globally so the Save button can grab it
+            currentRecord = {
+                trust: vals.x1 ? "Yes" : "No",
+                consistency: vals.x2 ? "Yes" : "No",
+                drainage: vals.x3 ? "Yes" : "No",
+                elevation: vals.x4 ? "Yes" : "No",
+                compliance: vals.x5 ? "Yes" : "No",
+                barrier: vals.x6 ? "Yes" : "No",
+                probability: prob + "%",
+                status: statusTitle,
+                badgeClass: statusColorClass
+            };
+        }
+
+        function saveRespondent() {
+            respondentCount++;
+            const newRecord = { id: respondentCount, ...currentRecord };
+            savedRespondents.push(newRecord);
+            renderTallyBoard();
+        }
+
+        function renderTallyBoard() {
+            if (savedRespondents.length === 0) return;
+            
+            tallyBody.innerHTML = ""; // Clear empty state
+            
+            savedRespondents.forEach(rec => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-gray-100 hover:bg-gray-50 transition";
+                tr.innerHTML = `
+                    <td class="p-4 font-bold text-gray-900">#${rec.id.toString().padStart(3, '0')}</td>
+                    <td class="p-4">${rec.trust}</td>
+                    <td class="p-4">${rec.consistency}</td>
+                    <td class="p-4">${rec.drainage}</td>
+                    <td class="p-4">${rec.elevation}</td>
+                    <td class="p-4">${rec.compliance}</td>
+                    <td class="p-4">${rec.barrier}</td>
+                    <td class="p-4 font-heading font-bold">${rec.probability}</td>
+                    <td class="p-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${rec.badgeClass}">${rec.status}</span>
+                    </td>
+                `;
+                tallyBody.appendChild(tr);
+            });
+
+            // Auto-scroll to the bottom of the table
+            const tableContainer = document.querySelector('.table-container');
+            tableContainer.scrollTop = tableContainer.scrollHeight;
+        }
+
+        function exportCSV() {
+            if (savedRespondents.length === 0) {
+                alert("No respondents to export yet. Please save at least one respondent.");
+                return;
+            }
+
+            const headers = [
+                "Respondent ID", 
+                "Trust in Authorities", 
+                "Warning Consistency", 
+                "Drainage System", 
+                "House Elevation", 
+                "Warning Compliance", 
+                "Flood Barrier", 
+                "Early Evacuation Probability", 
+                "Status Classification"
+            ];
+
+            const csvRows = [];
+            csvRows.push(headers.join(','));
+
+            savedRespondents.forEach(rec => {
+                const row = [
+                    rec.id,
+                    rec.trust,
+                    rec.consistency,
+                    rec.drainage,
+                    rec.elevation,
+                    rec.compliance,
+                    rec.barrier,
+                    rec.probability,
+                    rec.status
+                ];
+                csvRows.push(row.join(','));
+            });
+
+            const csvContent = csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "Evacuation_Simulation_Tally.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Add event listeners to all toggles
+        inputs.forEach(input => {
+            input.addEventListener('change', calculateProbability);
+        });
+
+        // Initial Calculation on Load
+        calculateProbability();
+
+    </script>
+</body>
+</html>
